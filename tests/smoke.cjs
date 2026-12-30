@@ -17,8 +17,8 @@ async function run(name,executablePath){
  const href=async(hash)=>{await page.evaluate(h=>{location.hash=h},hash);await page.waitForFunction(h=>location.hash===h,hash);await page.waitForTimeout(90)};
  const count=async(sel,n)=>assert.equal(await page.locator(sel).count(),n);
  try{
- await page.goto(pathToFileURL(entry).href);await page.waitForSelector('.dish-card');
- await check('离线单文件首页与28道菜',async()=>{await count('.dish-card',28);assert.match(await page.title(),/莹宝/);assert.equal(await page.evaluate(()=>navigator.onLine),false)});
+ await page.goto(pathToFileURL(entry).href);await page.waitForSelector('.dish-card');await click('[data-list=try]');
+ await check('离线单文件首页与28道菜',async()=>{await count('.dish-card',28);assert.ok(await page.locator('.host').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));assert.equal(await page.locator('.card-art').count(),0);assert.match(await page.title(),/莹宝/);assert.equal(await page.evaluate(()=>navigator.onLine),false)});
  await check('全部分类与搜索、无结果重置',async()=>{
   for(const [cat,n] of [['肉类',5],['海鲜',5],['蔬菜',4],['汤羹',4],['主食',4],['蛋豆',6]]){await click(`[data-category="${cat}"]`);await count('.dish-card',n)}
   await click('[data-category="全部"]');await page.locator('#search').fill('黄瓜');await count('.dish-card',1);assert.match(await page.locator('.card-title').innerText(),/黄瓜虾滑/);
@@ -58,17 +58,17 @@ async function run(name,executablePath){
   await click('[data-action="copy"]');await page.waitForSelector('#copy-dialog[open]');assert.match(await page.locator('#copy-text').inputValue(),/番茄 850克/);await click('#copy-dialog button');await page.reload()
  });
  await check('收藏增删、清空取消、刷新恢复',async()=>{
-  await href('#home');await click('[data-action="favorite"][data-id="cucumber-shrimp"]');await href('#favorites');await count('.dish-card',1);
+  await href('#home');await click('[data-list=try]');await click('[data-action="favorite"][data-id="cucumber-shrimp"]');await href('#favorites');await count('.dish-card',1);
   await page.reload();await count('.dish-card',1);await click('[data-action="clear-favorites"]');await click('#confirm-dialog [value="cancel"]');await count('.dish-card',1);
   await click('[data-action="favorite"][data-id="cucumber-shrimp"]');await count('.dish-card',0);
-  await href('#home');await click('[data-action="favorite"][data-id="cucumber-shrimp"]');await click('[data-action="favorite"][data-id="tomato-eggs"]');await href('#favorites');await click('[data-action="clear-favorites"]');await click('#confirm-dialog [value="confirm"]');await count('.dish-card',0)
+  await href('#home');await click('[data-list=try]');await click('[data-action="favorite"][data-id="cucumber-shrimp"]');await click('[data-action="favorite"][data-id="tomato-eggs"]');await href('#favorites');await click('[data-action="clear-favorites"]');await click('#confirm-dialog [value="confirm"]');await count('.dish-card',0)
  });
  await check('冰箱输入、别名、已有和缺少、移除、清空确认',async()=>{
-  await href('#fridge');await page.locator('#fridge-input').fill('西红柿、鸡蛋、黄瓜');await click('#fridge-form button');
+  await href('#fridge');await click('[data-list=try]');await page.locator('#fridge-input').fill('西红柿、鸡蛋、黄瓜');await click('#fridge-form button');
   const eggs=page.locator('.dish-card').filter({has:page.locator('.card-title',{hasText:'番茄炒蛋'})});assert.match(await eggs.innerText(),/已有 2\/2/);assert.match(await eggs.innerText(),/主食材齐啦/);
   const cucumber=page.locator('.dish-card').filter({has:page.locator('.card-title',{hasText:'黄瓜虾滑'})});assert.match(await cucumber.innerText(),/还缺：虾滑/);
   await click('.ingredient-picker [data-food="虾滑"]');assert.match(await cucumber.innerText(),/已有 2\/2/);
-  await page.reload();assert.equal(await page.locator('.selected-token').count(),4);await click('.fridge-selected [data-food="虾滑"]');assert.match(await cucumber.innerText(),/还缺：虾滑/);
+  await page.reload();await click('[data-list=try]');assert.equal(await page.locator('.selected-token').count(),4);await click('.fridge-selected [data-food="虾滑"]');assert.match(await cucumber.innerText(),/还缺：虾滑/);
   await page.locator('#fridge-input').fill('<img src=x onerror=alert(1)>');await click('#fridge-form button');assert.equal(await page.locator('.fridge-selected img').count(),0);
   await click('[data-action="clear-fridge"]');await click('#confirm-dialog [value="cancel"]');assert.ok(await page.locator('.selected-token').count()>0);
   await click('[data-action="clear-fridge"]');await click('#confirm-dialog [value="confirm"]');await count('.selected-token',0)
@@ -80,7 +80,7 @@ async function run(name,executablePath){
   await click('[data-action="clear-menu"]');await click('#confirm-dialog [value="confirm"]');await count('.menu-row',0)
  });
  await check('自然语言食材、下厨房参数、新页跳转与离线拦截',async()=>{
-  await href('#fridge');await page.locator('#fridge-input').fill('我有黄瓜和虾滑，还有两个鸡蛋');await click('#fridge-form button');assert.equal(await page.locator('.selected-token').count(),3);
+  await href('#fridge');await click('[data-list=try]');await page.locator('#fridge-input').fill('我有黄瓜和虾滑，还有两个鸡蛋');await click('#fridge-form button');assert.equal(await page.locator('.selected-token').count(),3);
   await page.locator('#xcf-input').fill('我有黄瓜和虾滑');const link=page.locator('#xcf-link');const url=new URL(await link.getAttribute('href'));assert.equal(url.hostname,'www.xiachufang.com');assert.equal(url.searchParams.get('keyword'),'黄瓜 虾滑');assert.equal(await link.getAttribute('target'),'_blank');assert.match(await link.getAttribute('rel'),/noreferrer/);
   await click('#xcf-link');assert.match(await page.locator('#toast').innerText(),/当前离线/);assert.equal(context.pages().length,1);
   await page.locator('#xcf-input').fill('');await click('#xcf-link');assert.match(await page.locator('#toast').innerText(),/先填/);
@@ -90,7 +90,7 @@ async function run(name,executablePath){
   await click('[data-action="clear-fridge"]');await click('#confirm-dialog [value="confirm"]');result.externalSearch='链接新页导航已用拦截验证；实际下厨房访问触发验证码，搜索结果未验证'
  });
  await check('375/390/430手机与1440桌面宽度，无横向溢出',async()=>{
-  await href('#home');
+  await href('#home');await click('[data-list=try]');
   await click('[data-action="want"][data-id="cucumber-shrimp"]');await click('[data-action="want"][data-id="tomato-eggs"]');
   await href('#fridge');await click('.ingredient-picker [data-food="黄瓜"]');await click('.ingredient-picker [data-food="鸡蛋"]');
   for(const w of [375,390,430,1440]){
@@ -103,8 +103,8 @@ async function run(name,executablePath){
   }
  });
  await check('28道详情可达、内容完整、用量正数，无蒜、离线资源完整',async()=>{
-  const data=await page.evaluate(()=>recipes.map(r=>({id:r.id,cat:r.cat,ingredients:r.ingredients,steps:r.steps,main:r.main,tip:r.tip,minutes:r.minutes})));assert.equal(data.length,28);assert.equal(new Set(data.map(r=>r.id)).size,28);
-  for(const r of data){assert.ok(r.ingredients.every(x=>x.q>0&&x.u&&x.g&&x.n&&!/蒜/.test(x.n)));assert.ok(r.steps.length>=4&&r.tip&&r.minutes>0);assert.ok(r.main.every(n=>r.ingredients.some(x=>x.n===n)));await href('#recipe/'+r.id);await count('.steps li',r.steps.length);assert.ok((await page.locator('.recipe-visual svg').count())===1)}
+  const data=await page.evaluate(()=>recipes.filter(r=>!r.home).map(r=>({id:r.id,cat:r.cat,ingredients:r.ingredients,steps:r.steps,main:r.main,tip:r.tip,minutes:r.minutes})));assert.equal(data.length,28);assert.equal(new Set(data.map(r=>r.id)).size,28);
+  for(const r of data){assert.ok(r.ingredients.every(x=>x.q>0&&x.u&&x.g&&x.n&&!/蒜/.test(x.n)));assert.ok(r.steps.length>=4&&r.tip&&r.minutes>0);assert.ok(r.main.every(n=>r.ingredients.some(x=>x.n===n)));await href('#recipe/'+r.id);await count('.steps li',r.steps.length);assert.ok(await page.locator('.recipe-header h1').isVisible())}
   assert.deepEqual(result.externalRequests,[]);assert.deepEqual(result.consoleErrors,[]);assert.deepEqual(result.pageErrors,[])
  });
  await check('存储被禁用、损坏记录、减少动效和深链异常处理',async()=>{
